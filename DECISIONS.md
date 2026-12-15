@@ -12,6 +12,16 @@ Format:
 
 ---
 
+## 2026-12-14: Start qBittorrent only after Gluetun is healthy
+
+**Decision:** In `arr/docker-compose.yml`, qBittorrent's `depends_on` for `gluetun` uses `condition: service_healthy` instead of a plain list entry. The same change is already deployed in `/opt/arr-stack/docker-compose.yml` on docker-arr.
+
+**Why:** A plain `depends_on` only waits for the Gluetun container to start, not for the VPN tunnel to come up. qBittorrent shares Gluetun's network namespace, so waiting for Gluetun's health check makes the startup order explicit. This matters after a reboot or a Docker engine restart, such as the unattended Docker upgrade on 2026-12-15 UTC. Gluetun's firewall remains the actual kill switch. On 2026-12-14 qBittorrent's egress IP was confirmed as the ProtonVPN exit, not the home WAN.
+
+**Rollback:** In `arr/docker-compose.yml` on docker-arr and in the repo, change the qBittorrent `depends_on` back to `- gluetun`, then run `cd /opt/arr-stack && docker compose up -d qbittorrent`.
+
+---
+
 ## 2026-09-29: Use the UniFi inventory as the current network authority
 
 **Decision:** Treat the UniFi UX7 client and policy inventory as authoritative for current LAN membership. The old Pi-hole address `.193` is retired and is now used by a Tuya smart-home client. Prioritize consistent internal DNS, protected infrastructure addresses, and gradual IoT segmentation; do not make disruptive VLAN changes during the audit.
